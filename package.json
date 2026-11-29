@@ -1,0 +1,21 @@
+{
+  "name": "enduro-electron",
+  "version": "1.0.0",
+  "description": "Jogo estilo Enduro (Atari 2600) feito com Electron",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "python3 -m http.server 8901 --directory www",
+    "sync": "npx cap sync android",
+    "open:android": "npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "electron": "^45.2.2"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/cli": "^8.6.2",
+    "@capacitor/core": "^8.6.2"
+  }
+}

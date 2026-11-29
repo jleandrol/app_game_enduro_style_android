@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <title>Enduro</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background: #000;
+      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      font-family: 'Courier New', monospace;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+    #wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+    #game {
+      display: block;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+    #overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      text-align: center;
+      z-index: 20;
+      padding: 20px;
+      touch-action: none;
+    }
+    #overlay.hidden { display: none; }
+    #overlay h1 {
+      font-size: clamp(42px, 10vw, 64px);
+      color: #ffcc00;
+      letter-spacing: 8px;
+      text-shadow: 4px 4px 0 #cc4400;
+      margin-bottom: 16px;
+    }
+    #overlay h2 {
+      font-size: clamp(15px, 4vw, 22px);
+      color: #66ff66;
+      margin-bottom: 20px;
+    }
+    #overlay p {
+      font-size: clamp(12px, 3.4vw, 16px);
+      line-height: 1.9;
+      color: #aaa;
+    }
+    #overlay .key {
+      display: inline-block;
+      background: #333;
+      border: 1px solid #777;
+      border-radius: 4px;
+      padding: 1px 8px;
+      color: #fff;
+      margin: 0 3px;
+    }
+    #overlay .blink {
+      margin-top: 28px;
+      font-size: clamp(15px, 4vw, 20px);
+      color: #ffcc00;
+      animation: blink 1s steps(2) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    #tapstart {
+      margin-top: 18px;
+      font-size: clamp(16px, 4.5vw, 22px);
+      font-weight: bold;
+      color: #000;
+      background: #ffcc00;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 34px;
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    /* ---- controles touch ---- */
+    #touch {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+      z-index: 15;
+      pointer-events: none;
+    }
+    #touch.on { display: flex; }
+    .tgroup { display: flex; gap: 14px; pointer-events: auto; }
+    .tbtn {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.5);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      font-size: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      font-weight: bold;
+      touch-action: none;
+      backdrop-filter: blur(2px);
+    }
+    .tbtn:active, .tbtn.pressed {
+      background: rgba(255,204,0,0.55);
+      border-color: #ffcc00;
+    }
+    .tbtn.gas {
+      border-color: rgba(102,255,102,0.7);
+    }
+    .tbtn.gas:active, .tbtn.gas.pressed {
+      background: rgba(102,255,102,0.5);
+    }
+    .tbtn.brake {
+      border-color: rgba(255,102,102,0.7);
+    }
+    .tbtn.brake:active, .tbtn.brake.pressed {
+      background: rgba(255,102,102,0.5);
+    }
+    #btn-pause {
+      position: fixed;
+      top: calc(52px + env(safe-area-inset-top));
+      right: 12px;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      font-size: 18px;
+      z-index: 15;
+      display: none;
+      pointer-events: auto;
+    }
+    #touch.on ~ #btn-pause, #btn-pause.on { display: flex; }
+    #rotate-hint {
+      position: fixed;
+      top: calc(52px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,0.65);
+      font-size: 12px;
+      z-index: 14;
+      display: none;
+      background: rgba(0,0,0,0.5);
+      padding: 4px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    @media (orientation: portrait) {
+      #rotate-hint.show { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="game" width="960" height="720"></canvas>
+  </div>
+  <div id="rotate-hint">🔄 Gire o celular para paisagem</div>
+  <div id="touch">
+    <div class="tgroup">
+      <button class="tbtn" id="btn-left" aria-label="Esquerda">◀</button>
+      <button class="tbtn" id="btn-right" aria-label="Direita">▶</button>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn brake" id="btn-brake" aria-label="Freio">▼</button>
+      <button class="tbtn gas" id="btn-gas" aria-label="Acelera">▲</button>
+    </div>
+  </div>
+  <button class="tbtn" id="btn-pause" aria-label="Pausa">II</button>
+  <div id="overlay">
+    <h1>ENDURO</h1>
+    <h2>ATARI STYLE RACING</h2>
+    <p>
+      <span class="key">&larr;</span> <span class="key">&rarr;</span> ou
+      <span class="key">A</span> <span class="key">D</span> &mdash; dirige<br>
+      <span class="key">&uarr;</span> ou <span class="key">W</span> &mdash; acelera<br>
+      <span class="key">&darr;</span> ou <span class="key">S</span> &mdash; freia<br>
+      <span class="key">P</span> &mdash; pausa<br><br>
+      Passe todos os carros do dia para avan&ccedil;ar.<br>
+      Bater de frente = perda de velocidade. Desvie!
+    </p>
+    <button id="tapstart">▶ JOGAR</button>
+    <div class="blink">TOQUE EM JOGAR OU PRESSIONE ENTER</div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
